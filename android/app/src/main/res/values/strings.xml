@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quantara</string>
+    <string name="title_activity_main">Quantara</string>
+    <string name="package_name">com.quantara.terminal</string>
+    <string name="custom_url_scheme">com.quantara.terminal</string>
+</resources>

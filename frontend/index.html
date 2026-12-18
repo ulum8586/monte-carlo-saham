@@ -2,25 +2,39 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monte Carlo Multi-Market — Command Center</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f172a'/><text x='50%' y='58%' dominant-baseline='middle' text-anchor='middle' fill='%2338bdf8' font-family='sans-serif' font-weight='bold' font-size='14'>MC</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Quantara" />
+  <title>Quantara — Quantitative Stock Monte Carlo Analytics</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="icon" href="./assets/icons/icon-192.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
           colors: {
-            navy: '#0f172a',
-            panel: '#1e293b',
-            borderSlate: '#334155',
-            accentCyan: '#38bdf8',
-            accentEmerald: '#4ade80',
-            accentRose: '#f43f5e',
-            accentPurple: '#c084fc',
+            navy: '#0a0f1c',
+            surface: '#111827',
+            surfaceSub: '#0d1424',
+            borderSub: '#1e293b',
+            accent: '#0ea5e9',
+            accentBright: '#38bdf8',
           },
         },
       },
@@ -28,710 +42,1178 @@
   </script>
   <style>
     body {
-      background-color: #0f172a;
-      color: #f8fafc;
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0a0f1c;
+      color: #e2e8f0;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
-    .glass-panel {
-      background-color: #1e293b;
-      border: 1px solid #334155;
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      background-color: #111827;
+      border: 1px solid #1e293b;
+    }
+    .sub-card {
+      background-color: #0d1424;
+      border: 1px solid #1e293b;
+    }
+    .input-field {
+      background-color: #0a0f1c;
+      border: 1px solid #1e293b;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .input-field:hover {
+      border-color: #334155;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #38bdf8;
+      background-color: #0d1424;
+    }
+    .nav-item {
+      color: #94a3b8;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav-item:hover {
+      background-color: #111827;
+      color: #f8fafc;
+    }
+    .nav-item.active {
+      background-color: rgba(14, 165, 233, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
+    .mc-tab-btn {
+      color: #94a3b8;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .mc-tab-btn:hover {
+      color: #f1f5f9;
+      background-color: rgba(30, 41, 59, 0.45);
+    }
+    .mc-tab-btn.active {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+      background-color: rgba(14, 165, 233, 0.12);
     }
     .preset-chip {
-      background-color: #0f172a;
-      border: 1px solid #334155;
-      color: #cbd5e1;
+      background-color: transparent;
+      border: 1px solid #1e293b;
+      color: #94a3b8;
       transition: all 0.15s ease;
     }
     .preset-chip:hover {
-      border-color: #38bdf8;
-      color: #ffffff;
+      border-color: #334155;
+      color: #f8fafc;
+      background-color: #162033;
     }
     .preset-chip.active {
-      background-color: rgba(56, 189, 248, 0.16);
+      background-color: rgba(14, 165, 233, 0.16);
       border-color: #38bdf8;
-      color: #38bdf8;
+      color: #e0f2fe;
     }
     .spinner {
-      border: 2px solid rgba(56, 189, 248, 0.25);
+      border: 2px solid rgba(56, 189, 248, 0.2);
       border-top-color: #38bdf8;
       border-radius: 50%;
-      width: 16px;
-      height: 16px;
-      animation: spin 0.75s linear infinite;
+      width: 14px;
+      height: 14px;
+      animation: spin 0.7s linear infinite;
     }
     @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+      to { transform: rotate(360deg); }
+    }
+    .chart-card:fullscreen {
+      background-color: #0a0f1c;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-card:fullscreen .chart-canvas-wrap {
+      flex: 1;
+      height: auto !important;
+      min-height: 75vh;
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#0f172a] text-slate-100 antialiased overflow-x-hidden">
-  <div class="max-w-[1600px] mx-auto px-4 py-4 space-y-4 overflow-x-hidden">
-    <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 flex items-center justify-center text-[#38bdf8] font-bold text-lg">
-          MC
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
-            Simulasi Monte Carlo Saham &amp; Multi-Market
-          </h1>
-          <p class="text-xs text-slate-400">
-            Geometric Brownian Motion (GBM) Multi-Timeframe, Fan Chart, VaR/ES 95%, Backtesting &amp; AI Quant Analyst
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 text-xs text-slate-400">
-        <span class="inline-block h-2 w-2 rounded-full bg-[#4ade80]" id="api-dot"></span>
-        <span id="active-symbol-badge" class="px-2.5 py-1 rounded-md bg-[#1e293b] border border-[#334155] text-slate-200 font-mono">
-          IDX:BBCA • 1D
-        </span>
-      </div>
-    </header>
+<body class="min-h-screen bg-[#0a0f1c] text-slate-200 antialiased overflow-x-hidden">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs hidden lg:hidden"></div>
 
-    <!-- Top Control Bar -->
-    <section class="glass-panel rounded-xl p-4 shadow-lg space-y-3">
-      <form id="simulation-form" class="flex flex-wrap items-end gap-3">
-        <!-- Kode Saham / Pair -->
-        <div class="flex-1 min-w-[160px]">
-          <label for="ticker-input" class="block text-xs font-medium text-slate-400 mb-1">
-            Kode Saham / Pair
-          </label>
-          <input
-            id="ticker-input"
-            type="text"
-            value="BBCA.JK"
-            placeholder="BBCA.JK / AAPL / NVDA"
-            required
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono uppercase focus:outline-none focus:border-[#38bdf8] transition"
-          />
-        </div>
-
-        <!-- Timeframe -->
-        <div class="w-28">
-          <label for="timeframe-select" class="block text-xs font-medium text-slate-400 mb-1">
-            Timeframe
-          </label>
-          <select
-            id="timeframe-select"
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#38bdf8] transition"
-          >
-            <option value="1H">1H (Jam)</option>
-            <option value="1D" selected>1D (Hari)</option>
-            <option value="1W">1W (Minggu)</option>
-            <option value="1M">1M (Bulan)</option>
-          </select>
-        </div>
-
-        <!-- Periode Historis -->
-        <div class="w-28">
-          <label for="period-select" class="block text-xs font-medium text-slate-400 mb-1">
-            Histori
-          </label>
-          <select
-            id="period-select"
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white focus:outline-none focus:border-[#38bdf8] transition"
-          >
-            <option value="1y" selected>1 Tahun</option>
-            <option value="3y">3 Tahun</option>
-            <option value="5y">5 Tahun</option>
-          </select>
-        </div>
-
-        <!-- Horizon Prediksi -->
-        <div class="w-32">
-          <label id="horizon-label" for="days-input" class="block text-xs font-medium text-slate-400 mb-1">
-            Horizon (Hari)
-          </label>
-          <input
-            id="days-input"
-            type="number"
-            min="5"
-            max="365"
-            value="30"
-            required
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#38bdf8] transition"
-          />
-        </div>
-
-        <!-- Jumlah Simulasi -->
-        <div class="w-32">
-          <label for="simulations-input" class="block text-xs font-medium text-slate-400 mb-1">
-            Simulasi
-          </label>
-          <input
-            id="simulations-input"
-            type="number"
-            min="100"
-            max="10000"
-            step="100"
-            value="1000"
-            required
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#38bdf8] transition"
-          />
-        </div>
-
-        <!-- Random Seed (Opsional) -->
-        <div class="w-28">
-          <label for="seed-input" class="block text-xs font-medium text-slate-400 mb-1">
-            Seed (Ops.)
-          </label>
-          <input
-            id="seed-input"
-            type="number"
-            placeholder="Acak"
-            class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#38bdf8] transition"
-          />
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="run-btn"
-            type="submit"
-            class="inline-flex items-center gap-2 rounded-lg bg-[#38bdf8] hover:bg-sky-300 text-slate-950 font-semibold text-sm px-4 py-2 transition cursor-pointer disabled:opacity-50"
-          >
-            <span>Jalankan Simulasi</span>
-          </button>
-
-          <button
-            id="csv-btn"
-            type="button"
-            class="inline-flex items-center gap-2 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-[#334155] hover:border-[#38bdf8] text-slate-200 font-medium text-sm px-3.5 py-2 transition cursor-pointer disabled:opacity-50"
-          >
-            <span>Upload CSV</span>
-          </button>
-          <input id="csv-file-input" type="file" accept=".csv" class="hidden" />
-        </div>
-
-        <!-- Status Indicator -->
-        <div id="status-bar" class="flex-1 min-w-[200px] flex items-center justify-end gap-2 text-xs py-2">
-          <span id="status-spinner" class="spinner hidden"></span>
-          <span id="status-text" class="text-slate-400 text-right">Siap menjalankan simulasi.</span>
-        </div>
-      </form>
-
-      <!-- Quick Pair Selector / Preset Chips -->
-      <div class="pt-2.5 border-t border-[#334155]/70 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-slate-400 font-medium mr-1">Saham IDX:</span>
-          <button type="button" data-symbol="BBCA.JK" class="preset-chip active px-2.5 py-1 rounded-md font-mono cursor-pointer">BBCA.JK</button>
-          <button type="button" data-symbol="BBRI.JK" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">BBRI.JK</button>
-          <button type="button" data-symbol="TLKM.JK" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">TLKM.JK</button>
-          <button type="button" data-symbol="ANTM.JK" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">ANTM.JK</button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-slate-400 font-medium mr-1">Saham Global:</span>
-          <button type="button" data-symbol="AAPL" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">AAPL</button>
-          <button type="button" data-symbol="NVDA" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">NVDA</button>
-          <button type="button" data-symbol="TSLA" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">TSLA</button>
-          <button type="button" data-symbol="MSFT" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">MSFT</button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-slate-400 font-medium mr-1">Forex, Gold &amp; Crypto:</span>
-          <button type="button" data-symbol="XAUUSD" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">XAUUSD</button>
-          <button type="button" data-symbol="EURUSD" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">EURUSD</button>
-          <button type="button" data-symbol="BTCUSD" class="preset-chip px-2.5 py-1 rounded-md font-mono cursor-pointer">BTCUSD</button>
-        </div>
-      </div>
-
-      <!-- Data Provenance & Transparency Bar -->
-      <div id="data-provenance-bar" class="pt-2 border-t border-[#334155]/60 flex flex-col gap-1 text-[11px] text-slate-400">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span id="provenance-sim-source">
-            <strong class="text-slate-300">Sumber Data Simulasi:</strong> Menunggu data...
-          </span>
-          <span id="provenance-chart-source">
-            <strong class="text-slate-300">Visualisasi Chart:</strong> TradingView Widget (terpisah dari data komputasi simulasi)
-          </span>
-        </div>
-        <div id="provenance-warnings" class="hidden text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-md px-2.5 py-1.5 space-y-0.5"></div>
-        <div id="error-alert-banner" class="hidden text-rose-200 bg-rose-500/15 border border-rose-500/50 rounded-md px-3 py-2 text-xs font-medium"></div>
-      </div>
-    </section>
-
-    <!-- Main Split Grid: 2 Columns Desktop, 1 Column Mobile -->
-    <main class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <!-- Left Panel: TradingView Widget -->
-      <section class="glass-panel rounded-xl p-3 flex flex-col min-w-0">
-        <div class="flex items-center justify-between mb-2 px-1">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-200">
-              Chart Pasar Interaktif (TradingView)
-            </h2>
-            <p class="text-[11px] text-slate-400">
-              Sinkron timeframe otomatis • Visualisasi pasar (feed dapat delayed), terpisah dari data historis simulasi
-            </p>
+  <div class="min-h-screen flex overflow-x-hidden">
+    <!-- Persistent Left Sidebar Navigation -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 w-64 bg-[#0d1424] border-r border-[#1e293b] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out"
+    >
+      <!-- Brand Header -->
+      <div class="h-14 px-4 border-b border-[#1e293b] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="h-8 w-8 rounded-lg bg-[#0ea5e9]/15 border border-[#38bdf8]/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 17L9.5 11L13.5 14.5L20 7" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="20" cy="7" r="2.2" fill="#f8fafc" />
+            </svg>
           </div>
-          <span id="tv-symbol-label" class="text-xs font-mono text-[#38bdf8]">IDX:BBCA • 1D</span>
-        </div>
-        <div
-          id="tradingview-container"
-          class="w-full flex-1 min-h-[580px] rounded-lg overflow-hidden bg-[#0f172a] border border-[#334155]"
-        ></div>
-      </section>
-
-      <!-- Right Panel: Monte Carlo Paths + Percentile Fan Chart + Histogram -->
-      <section class="flex flex-col gap-4 min-w-0">
-        <!-- Monte Carlo Path Chart -->
-        <div class="glass-panel rounded-xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h2 class="text-sm font-semibold text-slate-200">
-                Grafik Jalur Simulasi Monte Carlo (GBM)
-              </h2>
-              <p id="chart-subtitle" class="text-xs text-slate-400">
-                Menampilkan sampel jalur acak &amp; Mean Path
-              </p>
-            </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="flex items-center gap-1.5 text-slate-300">
-                <span class="inline-block w-3 h-0.5 bg-[#38bdf8]"></span> Mean Path
-              </span>
-              <span class="flex items-center gap-1.5 text-slate-400">
-                <span class="inline-block w-3 h-0.5 bg-slate-400/40"></span> Sampel
-              </span>
-            </div>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold tracking-tight text-white truncate">Quantara</div>
+            <div class="text-[10px] text-slate-400 truncate">Monte Carlo Analytics</div>
           </div>
-          <div class="relative h-[240px] w-full">
-            <canvas id="mc-chart"></canvas>
-          </div>
-        </div>
-
-        <!-- Percentile Fan Chart (P5, P10, P50, P90, P95) -->
-        <div class="glass-panel rounded-xl p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div>
-              <h2 class="text-sm font-semibold text-slate-200">
-                Percentile Fan Chart (P5 – P95 per Langkah Proyeksi)
-              </h2>
-              <p class="text-[11px] text-slate-400">
-                Rentang kuantil hasil simulasi (bukan jaminan harga pasar aktual)
-              </p>
-            </div>
-            <div class="flex items-center gap-2.5 text-[11px]">
-              <span class="flex items-center gap-1 text-[#c084fc]"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#c084fc]/35 border border-[#c084fc]"></span> P5–P95</span>
-              <span class="flex items-center gap-1 text-[#38bdf8]"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#38bdf8]/40 border border-[#38bdf8]"></span> P10–P90</span>
-              <span class="flex items-center gap-1 text-[#4ade80]"><span class="inline-block w-3 h-0.5 bg-[#4ade80]"></span> P50</span>
-            </div>
-          </div>
-          <div class="relative h-[220px] w-full">
-            <canvas id="fan-chart"></canvas>
-          </div>
-        </div>
-
-        <!-- Histogram Distribusi Harga Akhir (Bell Curve) -->
-        <div class="glass-panel rounded-xl p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div>
-              <h2 class="text-sm font-semibold text-slate-200">
-                Histogram Distribusi Harga Akhir
-              </h2>
-              <p id="hist-subtitle" class="text-xs text-slate-400">
-                Distribusi frekuensi harga akhir seluruh iterasi simulasi (18 bin)
-              </p>
-            </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="flex items-center gap-1.5 text-slate-300">
-                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#38bdf8]/80"></span> &ge; S₀
-              </span>
-              <span class="flex items-center gap-1.5 text-slate-400">
-                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#f43f5e]/75"></span> &lt; S₀
-              </span>
-            </div>
-          </div>
-          <div class="relative h-[200px] w-full">
-            <canvas id="hist-chart"></canvas>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- 8 Summary Stat Cards (P5, P10, P50, P90, P95, S0, Prob Profit, Annual Vol) -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between">
-        <span class="text-[11px] text-slate-400">Harga Terakhir (S₀)</span>
-        <p id="stat-last-price" class="text-base sm:text-lg font-bold font-mono text-white mt-1.5">-</p>
-        <span class="text-[10px] text-slate-500 mt-1">Titik awal simulasi</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between border-l-2 border-l-rose-600">
-        <span class="text-[11px] text-slate-400">Kuantil P5 (Ekstrem)</span>
-        <p id="stat-p5" class="text-base sm:text-lg font-bold font-mono text-rose-400 mt-1.5">-</p>
-        <span id="stat-p5-diff" class="text-[10px] text-slate-400 mt-1">Persentil ke-5</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between border-l-2 border-l-[#f43f5e]">
-        <span class="text-[11px] text-slate-400">Skenario Pesimis (P10)</span>
-        <p id="stat-p10" class="text-base sm:text-lg font-bold font-mono text-[#f43f5e] mt-1.5">-</p>
-        <span id="stat-p10-diff" class="text-[10px] text-slate-400 mt-1">Persentil ke-10</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between border-l-2 border-l-[#4ade80]">
-        <span class="text-[11px] text-slate-400">Median Prediksi (P50)</span>
-        <p id="stat-p50" class="text-base sm:text-lg font-bold font-mono text-[#4ade80] mt-1.5">-</p>
-        <span id="stat-p50-diff" class="text-[10px] text-slate-400 mt-1">Persentil ke-50</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between border-l-2 border-l-[#c084fc]">
-        <span class="text-[11px] text-slate-400">Skenario Optimis (P90)</span>
-        <p id="stat-p90" class="text-base sm:text-lg font-bold font-mono text-[#c084fc] mt-1.5">-</p>
-        <span id="stat-p90-diff" class="text-[10px] text-slate-400 mt-1">Persentil ke-90</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between border-l-2 border-l-purple-400">
-        <span class="text-[11px] text-slate-400">Kuantil P95 (Ekstrem)</span>
-        <p id="stat-p95" class="text-base sm:text-lg font-bold font-mono text-purple-300 mt-1.5">-</p>
-        <span id="stat-p95-diff" class="text-[10px] text-slate-400 mt-1">Persentil ke-95</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between">
-        <span class="text-[11px] text-slate-400">Probabilitas Profit</span>
-        <p id="stat-prob-profit" class="text-base sm:text-lg font-bold font-mono text-[#4ade80] mt-1.5">-</p>
-        <span class="text-[10px] text-slate-500 mt-1">P(S_T &gt; S₀)</span>
-      </div>
-
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between">
-        <span class="text-[11px] text-slate-400">Volatilitas Tahunan</span>
-        <p id="stat-volatility" class="text-base sm:text-lg font-bold font-mono text-[#38bdf8] mt-1.5">-</p>
-        <span id="stat-vol-factor" class="text-[10px] text-slate-500 mt-1">σ × √252</span>
-      </div>
-    </section>
-
-    <!-- Kotak Ringkasan Kesimpulan Otomatis + Export CSV -->
-    <section class="glass-panel rounded-xl p-4 border-l-4 border-l-[#38bdf8]">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
-        <div>
-          <h2 class="text-sm font-semibold text-white">
-            Ringkasan Analisis &amp; Kesimpulan Otomatis
-          </h2>
-          <p class="text-xs text-slate-400">
-            Interpretasi statistik hasil simulasi Monte Carlo untuk laporan &amp; presentasi akademik
-          </p>
         </div>
         <button
-          id="export-csv-btn"
+          id="close-sidebar-btn"
           type="button"
-          disabled
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-[#38bdf8]/60 hover:border-[#38bdf8] text-[#38bdf8] font-semibold text-xs px-3.5 py-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Tutup menu"
+          class="lg:hidden p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#1e293b] cursor-pointer"
         >
-          <span>Export Hasil (.CSV)</span>
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
         </button>
       </div>
-      <p id="auto-summary-text" class="text-sm leading-relaxed text-slate-200 bg-[#0f172a]/70 border border-[#334155]/80 rounded-lg p-3.5">
-        Menjalankan simulasi untuk menghasilkan ringkasan analisis...
-      </p>
-    </section>
 
-    <!-- Target Price Calculator + Mathematical Parameters & Risk (VaR 95% & Expected Shortfall 95%) -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <!-- Kalkulator Peluang Target Harga (Interaktif) -->
-      <div class="glass-panel rounded-xl p-4 flex flex-col justify-between space-y-4 min-w-0">
-        <div>
-          <h2 class="text-sm font-semibold text-white">
-            Kalkulator Peluang Target Harga (Real-Time)
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Hitung probabilitas pencapaian target langsung dari seluruh iterasi simulasi tanpa request ulang
-          </p>
+      <!-- Navigation Links -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Navigasi Utama">
+        <div class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          Menu Utama
         </div>
+        <button type="button" data-page="dashboard" class="nav-item active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-page="results" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg>
+          <span>Simulasi Monte Carlo</span>
+        </button>
+        <button type="button" data-page="risk" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+            <span>AI Quant Analyst</span>
+          </span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0ea5e9]/15 border border-[#38bdf8]/35 text-[#38bdf8]">AI</span>
+        </button>
+        <button type="button" data-page="history" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" /></svg>
+            <span>Riwayat Simulasi</span>
+          </span>
+          <span id="sidebar-history-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#111827] border border-[#1e293b] text-slate-400">0</span>
+        </button>
+      </nav>
+    </aside>
 
-        <div class="space-y-2.5">
-          <div class="flex flex-wrap items-end gap-2">
-            <div class="flex-1 min-w-[180px]">
-              <label for="target-price-input" class="block text-xs font-medium text-slate-400 mb-1">
-                Target Harga
-              </label>
+    <!-- Main Application Area -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <!-- Slim Top Header -->
+      <header class="sticky top-0 z-30 h-14 border-b border-[#1e293b] bg-[#0a0f1c]/90 backdrop-blur-md">
+        <div class="h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              aria-label="Buka menu navigasi"
+              class="lg:hidden p-2 -ml-1 rounded-lg bg-[#111827] border border-[#1e293b] text-slate-300 hover:text-white cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" /></svg>
+            </button>
+            <div class="min-w-0">
+              <h1 id="page-title" class="text-sm sm:text-base font-semibold text-white truncate">Dashboard</h1>
+              <p id="page-subtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">
+                Ringkasan metrik utama, pergerakan pasar, dan status simulasi Monte Carlo
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="status-bar" class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#111827] border border-[#1e293b] text-[11px] max-w-[300px]">
+              <span id="api-dot" class="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="status-spinner" class="spinner hidden shrink-0"></span>
+              <span id="status-text" class="text-slate-400 truncate">Siap menjalankan simulasi.</span>
+              <span id="active-symbol-badge" class="hidden">IDX:BBCA • 1D</span>
+            </div>
+            <button
+              id="pwa-install-btn"
+              type="button"
+              class="hidden items-center gap-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs px-2.5 py-1.5 transition cursor-pointer"
+            >
+              <span>Install App</span>
+            </button>
+            <button
+              id="fullscreen-btn"
+              type="button"
+              title="Mode Layar Penuh"
+              class="hidden md:inline-flex items-center justify-center rounded-lg bg-[#111827] hover:bg-[#1e293b] border border-[#1e293b] text-slate-400 hover:text-white p-1.5 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+            </button>
+            <button
+              id="export-csv-btn"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] hover:bg-[#1e293b] border border-[#1e293b] text-slate-200 font-medium text-xs px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg class="w-3.5 h-3.5 text-[#38bdf8]" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z" />
+                <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
+              </svg>
+              <span class="hidden sm:inline">Export CSV</span>
+            </button>
+          </div>
+        </div>
+        <div id="offline-banner" class="hidden bg-amber-500/15 border-t border-amber-500/30 text-amber-200 text-xs text-center py-1.5 px-4">
+          Anda sedang offline. Data pasar dan simulasi memerlukan koneksi ke server API.
+        </div>
+      </header>
+
+      <!-- Global Error Alert Banner (visible on any page if API fails) -->
+      <div id="error-alert-banner" class="hidden mx-4 sm:mx-6 mt-4 text-rose-200 bg-rose-500/10 border border-rose-500/40 rounded-lg px-3.5 py-2.5 text-xs font-medium"></div>
+
+      <!-- Page Views Container -->
+      <main class="flex-1 px-4 sm:px-6 py-5 max-w-[1520px] w-full mx-auto min-w-0">
+
+        <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+        <section id="page-dashboard" class="page-view space-y-5">
+          <!-- 5 Executive Metric Cards -->
+          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
+            <div class="panel rounded-xl p-4 min-w-0">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Current Stock Price</span>
+                <span class="font-mono text-[#38bdf8]">S₀</span>
+              </div>
+              <p id="dash-current-price" class="text-lg sm:text-xl font-bold font-mono tabular-nums text-white mt-2 truncate">-</p>
+              <span id="dash-symbol-sub" class="text-[11px] text-slate-500 font-mono block mt-1 truncate">BBCA.JK • 1D</span>
+            </div>
+
+            <div class="panel rounded-xl p-4 min-w-0">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Expected Price</span>
+                <span class="font-mono text-emerald-400">E[S_T]</span>
+              </div>
+              <p id="dash-expected-price" class="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-400 mt-2 truncate">-</p>
+              <span id="dash-expected-sub" class="text-[11px] text-slate-500 font-mono block mt-1 truncate">Median P50: -</span>
+            </div>
+
+            <div class="panel rounded-xl p-4 min-w-0">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Expected Return</span>
+                <span class="font-mono text-slate-400">Δ%</span>
+              </div>
+              <p id="dash-expected-return" class="text-lg sm:text-xl font-bold font-mono tabular-nums text-white mt-2 truncate">-</p>
+              <span id="dash-prob-sub" class="text-[11px] text-slate-500 font-mono block mt-1 truncate">Prob. Profit: -</span>
+            </div>
+
+            <div class="panel rounded-xl p-4 min-w-0">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Volatility</span>
+                <span class="font-mono text-amber-400">Ann. σ</span>
+              </div>
+              <p id="dash-volatility" class="text-lg sm:text-xl font-bold font-mono tabular-nums text-white mt-2 truncate">-</p>
+              <span id="dash-vol-sub" class="text-[11px] text-slate-500 font-mono block mt-1 truncate">σ × √252</span>
+            </div>
+
+            <div class="panel rounded-xl p-4 min-w-0 col-span-2 md:col-span-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Risk Level</span>
+                <span class="font-mono text-rose-400">VaR 95%</span>
+              </div>
+              <div class="mt-2 flex items-center gap-2">
+                <span id="dash-risk-level" class="inline-block px-2.5 py-0.5 rounded-md text-sm font-semibold bg-slate-800 text-slate-200">-</span>
+              </div>
+              <span id="dash-risk-sub" class="text-[11px] text-slate-500 font-mono block mt-1.5 truncate">VaR 95%: -</span>
+            </div>
+          </div>
+
+          <!-- Dashboard Split: TradingView Chart + Quick Summary Panel -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="panel rounded-xl p-4 flex flex-col min-w-0 xl:col-span-8">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Chart Pasar Interaktif (TradingView)
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    Interval sinkron otomatis dengan pengaturan simulasi
+                  </p>
+                </div>
+                <span id="tv-symbol-label" class="text-xs font-mono text-[#38bdf8] bg-[#0a0f1c] border border-[#1e293b] px-2.5 py-1 rounded-md">
+                  IDX:BBCA • 1D
+                </span>
+              </div>
+              <div id="tradingview-container" class="w-full flex-1 min-h-[460px] rounded-lg overflow-hidden bg-[#0a0f1c] border border-[#1e293b]"></div>
+            </div>
+
+            <div class="panel rounded-xl p-4 flex flex-col justify-between gap-4 min-w-0 xl:col-span-4">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Ringkasan Proyeksi Cepat
+                  </h2>
+                  <button type="button" data-goto-page="results" class="text-[11px] text-[#38bdf8] hover:underline cursor-pointer">
+                    Ubah Parameter &rarr;
+                  </button>
+                </div>
+
+                <!-- Quick Presets & Histori/TF on Dashboard -->
+                <div class="space-y-2.5">
+                  <div class="space-y-1.5">
+                    <span class="text-[11px] text-slate-400">Ganti Instrumen Cepat:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button type="button" data-symbol="BBCA.JK" class="preset-chip active px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">BBCA.JK</button>
+                      <button type="button" data-symbol="BBRI.JK" class="preset-chip px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">BBRI.JK</button>
+                      <button type="button" data-symbol="AAPL" class="preset-chip px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">AAPL</button>
+                      <button type="button" data-symbol="NVDA" class="preset-chip px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">NVDA</button>
+                      <button type="button" data-symbol="XAUUSD" class="preset-chip px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">XAUUSD</button>
+                      <button type="button" data-symbol="BTCUSD" class="preset-chip px-2 py-1 rounded-md font-mono text-[11px] cursor-pointer">BTCUSD</button>
+                    </div>
+                  </div>
+
+                  <!-- Quick TF & Histori / Custom Date on Dashboard -->
+                  <div class="sub-card rounded-lg p-2.5 space-y-2">
+                    <div class="flex items-center gap-2">
+                      <select id="dash-tf-select" aria-label="Timeframe Cepat" class="input-field h-8 w-[64px] shrink-0 rounded-md px-2 text-xs font-mono">
+                        <option value="1H">1H</option>
+                        <option value="1D" selected>1D</option>
+                        <option value="1W">1W</option>
+                        <option value="1M">1M</option>
+                      </select>
+                      <select id="dash-period-select" aria-label="Histori Cepat" class="input-field h-8 flex-1 min-w-0 rounded-md px-2 text-xs">
+                        <option value="6mo">6 Bulan</option>
+                        <option value="1y" selected>1 Tahun (1Y)</option>
+                        <option value="2y">2 Tahun (2Y)</option>
+                        <option value="3y">3 Tahun (3Y)</option>
+                        <option value="5y">5 Tahun (5Y)</option>
+                        <option value="10y">10 Tahun (10Y)</option>
+                        <option value="max">Maksimal (IPO)</option>
+                        <option value="custom">Custom Tanggal...</option>
+                      </select>
+                      <button id="dash-apply-btn" type="button" class="h-8 shrink-0 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs px-3.5 transition cursor-pointer">
+                        Terapkan
+                      </button>
+                    </div>
+                    <div id="dash-custom-date-row" class="hidden grid grid-cols-2 gap-2 pt-0.5">
+                      <input id="dash-start-date" type="date" aria-label="Tanggal Mulai Dashboard" class="input-field h-8 w-full min-w-0 rounded-md px-2 text-[11px] font-mono" />
+                      <input id="dash-end-date" type="date" aria-label="Tanggal Akhir Dashboard" class="input-field h-8 w-full min-w-0 rounded-md px-2 text-[11px] font-mono" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-2.5 text-xs">
+                  <div class="sub-card rounded-lg p-3 flex items-center justify-between">
+                    <span class="text-slate-400">Rentang Wajar (P10 – P90)</span>
+                    <span id="dash-range-p10-p90" class="font-mono font-semibold text-slate-100">-</span>
+                  </div>
+                  <div class="sub-card rounded-lg p-3 flex items-center justify-between">
+                    <span class="text-slate-400">Confidence Interval (P5 – P95)</span>
+                    <span id="dash-range-p5-p95" class="font-mono font-semibold text-slate-200">-</span>
+                  </div>
+                  <div class="sub-card rounded-lg p-3 flex items-center justify-between">
+                    <span class="text-slate-400">Max Drawdown (Median / P95)</span>
+                    <span id="dash-max-dd" class="font-mono font-semibold text-rose-400">-</span>
+                  </div>
+                  <div class="sub-card rounded-lg p-3 flex items-center justify-between">
+                    <span class="text-slate-400">Expected Shortfall (CVaR 95%)</span>
+                    <span id="dash-cvar95" class="font-mono font-semibold text-rose-400">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#1e293b]">
+                <button type="button" data-goto-page="results" class="rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs py-2.5 px-3 transition cursor-pointer">
+                  Buka Simulasi Monte Carlo
+                </button>
+                <button type="button" data-goto-page="risk" class="rounded-lg bg-[#0d1424] hover:bg-[#1e293b] border border-[#38bdf8]/35 text-[#38bdf8] font-medium text-xs py-2.5 px-3 transition cursor-pointer">
+                  AI Quant Analyst
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 2: SIMULASI MONTE CARLO (PENGATURAN + 5-TAB HASIL) ==================== -->
+        <section id="page-results" class="page-view hidden space-y-4">
+          <!-- Compact Unified Simulation Control Bar -->
+          <div class="panel rounded-xl p-3.5 space-y-3">
+            <form id="simulation-form" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2.5 items-end">
+              <div class="lg:col-span-2">
+                <label for="ticker-input" class="block text-[11px] font-medium text-slate-400 mb-1">
+                  Kode Saham / Pair
+                </label>
+                <input
+                  id="ticker-input"
+                  type="text"
+                  value="BBCA.JK"
+                  placeholder="BBCA.JK / AAPL / BTCUSD"
+                  required
+                  class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono uppercase"
+                />
+              </div>
+
+              <div class="lg:col-span-1">
+                <label for="timeframe-select" class="block text-[11px] font-medium text-slate-400 mb-1">
+                  TF
+                </label>
+                <select id="timeframe-select" class="input-field w-full rounded-lg px-2 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="1H">1H</option>
+                  <option value="1D" selected>1D</option>
+                  <option value="1W">1W</option>
+                  <option value="1M">1M</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="period-select" class="block text-[11px] font-medium text-slate-400 mb-1">
+                  Histori
+                </label>
+                <select id="period-select" class="input-field w-full rounded-lg px-2 py-1.5 text-xs sm:text-sm">
+                  <option value="6mo">6 Bulan (6M)</option>
+                  <option value="1y" selected>1 Tahun (1Y)</option>
+                  <option value="2y">2 Tahun (2Y)</option>
+                  <option value="3y">3 Tahun (3Y)</option>
+                  <option value="5y">5 Tahun (5Y)</option>
+                  <option value="10y">10 Tahun (10Y)</option>
+                  <option value="max">Maksimal (Sejak IPO)</option>
+                  <option value="custom">Custom Tanggal...</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-1">
+                <label id="horizon-label" for="days-input" class="block text-[11px] font-medium text-slate-400 mb-1 truncate">
+                  Horizon (Hari)
+                </label>
+                <input
+                  id="days-input"
+                  type="number"
+                  min="5"
+                  max="365"
+                  value="30"
+                  required
+                  class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums"
+                />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="simulations-input" class="block text-[11px] font-medium text-slate-400 mb-1">
+                  Iterasi
+                </label>
+                <input
+                  id="simulations-input"
+                  type="number"
+                  min="100"
+                  max="10000"
+                  step="100"
+                  value="1000"
+                  required
+                  class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums"
+                />
+              </div>
+
+              <div class="lg:col-span-1">
+                <label for="seed-input" class="block text-[11px] font-medium text-slate-400 mb-1">
+                  Seed
+                </label>
+                <input
+                  id="seed-input"
+                  type="number"
+                  placeholder="Acak"
+                  class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums"
+                />
+              </div>
+
+              <div class="col-span-2 sm:col-span-3 lg:col-span-3 flex items-center gap-2">
+                <button
+                  id="run-btn"
+                  type="submit"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs sm:text-sm px-3.5 py-1.5 transition cursor-pointer disabled:opacity-50"
+                >
+                  <span>Jalankan</span>
+                </button>
+                <button
+                  id="csv-btn"
+                  type="button"
+                  title="Upload CSV OHLCV"
+                  class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0d1424] hover:bg-[#1e293b] border border-[#334155] text-slate-200 font-medium text-xs sm:text-sm px-3 py-1.5 transition cursor-pointer disabled:opacity-50"
+                >
+                  <span>CSV</span>
+                </button>
+                <input id="csv-file-input" type="file" accept=".csv" class="hidden" />
+              </div>
+
+              <!-- Custom Historical Date Range Row (visible when Histori = Custom Tanggal) -->
+              <div id="custom-date-row" class="hidden col-span-2 sm:col-span-3 lg:col-span-12 pt-2 border-t border-[#1e293b] grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <div>
+                  <label for="start-date-input" class="block text-[11px] font-medium text-slate-400 mb-1">
+                    Tanggal Mulai (Start)
+                  </label>
+                  <input id="start-date-input" type="date" class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono" />
+                </div>
+                <div>
+                  <label for="end-date-input" class="block text-[11px] font-medium text-slate-400 mb-1">
+                    Tanggal Akhir (End)
+                  </label>
+                  <input id="end-date-input" type="date" class="input-field w-full rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono" />
+                </div>
+                <p class="text-[11px] text-slate-500 pb-1.5">
+                  Mendukung rentang bebas untuk <strong>1D / 1W / 1M</strong> (batas 1H: 730 hari terakhir).
+                </p>
+              </div>
+            </form>
+
+            <!-- Slim Presets + Data Provenance Toggle Row -->
+            <div class="pt-2.5 border-t border-[#1e293b] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] text-slate-500 mr-1">Preset:</span>
+                <button type="button" data-symbol="BBCA.JK" class="preset-chip active px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">BBCA.JK</button>
+                <button type="button" data-symbol="BBRI.JK" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">BBRI.JK</button>
+                <button type="button" data-symbol="TLKM.JK" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">TLKM.JK</button>
+                <button type="button" data-symbol="ANTM.JK" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">ANTM.JK</button>
+                <span class="text-slate-700">|</span>
+                <button type="button" data-symbol="AAPL" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">AAPL</button>
+                <button type="button" data-symbol="NVDA" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">NVDA</button>
+                <button type="button" data-symbol="TSLA" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">TSLA</button>
+                <button type="button" data-symbol="MSFT" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">MSFT</button>
+                <span class="text-slate-700">|</span>
+                <button type="button" data-symbol="XAUUSD" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">XAUUSD</button>
+                <button type="button" data-symbol="EURUSD" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">EURUSD</button>
+                <button type="button" data-symbol="BTCUSD" class="preset-chip px-2 py-0.5 rounded font-mono text-[11px] cursor-pointer">BTCUSD</button>
+              </div>
+              <button
+                id="provenance-toggle-btn"
+                type="button"
+                class="text-[11px] text-slate-400 hover:text-[#38bdf8] transition cursor-pointer shrink-0"
+              >
+                Sumber Data &#9662;
+              </button>
+            </div>
+
+            <!-- Collapsible Data Provenance & Statistical Warnings -->
+            <div id="data-provenance-bar" class="hidden pt-2.5 border-t border-[#1e293b] space-y-1.5 text-[11px] text-slate-400">
+              <p id="provenance-sim-source" class="leading-relaxed">Menunggu data historis...</p>
+              <p id="provenance-chart-source" class="leading-relaxed">Chart: TradingView Widget (visualisasi terpisah dari data simulasi)</p>
+            </div>
+            <div id="provenance-warnings" class="hidden text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-1.5 text-[11px] space-y-1"></div>
+          </div>
+
+          <!-- Tab Bar -->
+          <div class="panel rounded-xl p-1.5 flex items-center gap-1 overflow-x-auto">
+            <button type="button" data-mc-tab="overview" class="mc-tab-btn active flex-1 min-w-[120px] px-3 py-2 text-xs sm:text-sm font-medium text-center whitespace-nowrap rounded-lg cursor-pointer">
+              Overview
+            </button>
+            <button type="button" data-mc-tab="charts" class="mc-tab-btn flex-1 min-w-[140px] px-3 py-2 text-xs sm:text-sm font-medium text-center whitespace-nowrap rounded-lg cursor-pointer">
+              Simulation Chart
+            </button>
+            <button type="button" data-mc-tab="distribution" class="mc-tab-btn flex-1 min-w-[170px] px-3 py-2 text-xs sm:text-sm font-medium text-center whitespace-nowrap rounded-lg cursor-pointer">
+              Probability Distribution
+            </button>
+            <button type="button" data-mc-tab="risk" class="mc-tab-btn flex-1 min-w-[120px] px-3 py-2 text-xs sm:text-sm font-medium text-center whitespace-nowrap rounded-lg cursor-pointer">
+              Risk Analysis
+            </button>
+            <button type="button" data-mc-tab="stats" class="mc-tab-btn flex-1 min-w-[145px] px-3 py-2 text-xs sm:text-sm font-medium text-center whitespace-nowrap rounded-lg cursor-pointer">
+              Detailed Statistics
+            </button>
+          </div>
+
+          <!-- TAB 1: OVERVIEW -->
+          <div id="mc-tab-overview" class="mc-tab-panel space-y-4">
+            <!-- 8-Metric Quantile Strip -->
+            <div class="panel rounded-xl overflow-hidden">
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-[#1e293b]">
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Harga Awal (S₀)</span>
+                  <p id="stat-last-price" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-white mt-1 truncate">-</p>
+                  <span class="text-[10px] text-slate-500">Titik awal</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Kuantil P5</span>
+                  <p id="stat-p5" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-rose-400 mt-1 truncate">-</p>
+                  <span id="stat-p5-diff" class="text-[10px] text-slate-500 font-mono truncate block">Persentil 5</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Pesimis (P10)</span>
+                  <p id="stat-p10" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-rose-300 mt-1 truncate">-</p>
+                  <span id="stat-p10-diff" class="text-[10px] text-slate-500 font-mono truncate block">Persentil 10</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Median (P50)</span>
+                  <p id="stat-p50" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-emerald-400 mt-1 truncate">-</p>
+                  <span id="stat-p50-diff" class="text-[10px] text-slate-500 font-mono truncate block">Persentil 50</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Optimis (P90)</span>
+                  <p id="stat-p90" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-[#38bdf8] mt-1 truncate">-</p>
+                  <span id="stat-p90-diff" class="text-[10px] text-slate-500 font-mono truncate block">Persentil 90</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Kuantil P95</span>
+                  <p id="stat-p95" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-indigo-400 mt-1 truncate">-</p>
+                  <span id="stat-p95-diff" class="text-[10px] text-slate-500 font-mono truncate block">Persentil 95</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Prob. Profit</span>
+                  <p id="stat-prob-profit" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-emerald-400 mt-1 truncate">-</p>
+                  <span class="text-[10px] text-slate-500 font-mono">P(S_T &gt; S₀)</span>
+                </div>
+                <div class="p-3.5 min-w-0">
+                  <span class="text-[11px] text-slate-400 block">Volatilitas (Ann.)</span>
+                  <p id="stat-volatility" class="text-sm sm:text-base font-semibold font-mono tabular-nums text-slate-100 mt-1 truncate">-</p>
+                  <span id="stat-vol-factor" class="text-[10px] text-slate-500 font-mono">σ × √252</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Structured Executive Summary -->
+            <div class="panel rounded-xl p-4">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Ringkasan Analisis Kuantitatif
+                </h2>
+                <span class="text-[11px] text-slate-500">Interpretasi statistik otomatis</span>
+              </div>
+              <div id="auto-summary-text" class="text-sm leading-relaxed text-slate-300">
+                Menjalankan simulasi untuk menghasilkan ringkasan analisis...
+              </div>
+            </div>
+
+            <!-- Target Price Calculator -->
+            <div class="panel rounded-xl p-4 space-y-4">
+              <div>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Kalkulator Probabilitas Target Harga
+                </h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Hitung peluang pencapaian target harga tertentu dari seluruh distribusi hasil simulasi
+                </p>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <label for="target-price-input" class="block text-xs text-slate-400">Target Harga</label>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input
+                      id="target-price-input"
+                      type="number"
+                      step="any"
+                      placeholder="Masukkan target..."
+                      class="input-field flex-1 min-w-[140px] rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
+                    />
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-target-pct="-5" class="target-preset-btn preset-chip px-2 py-2 rounded-md text-xs font-mono cursor-pointer">-5%</button>
+                      <button type="button" data-target-pct="5" class="target-preset-btn preset-chip px-2 py-2 rounded-md text-xs font-mono cursor-pointer">+5%</button>
+                      <button type="button" data-target-pct="10" class="target-preset-btn preset-chip px-2 py-2 rounded-md text-xs font-mono cursor-pointer">+10%</button>
+                      <button type="button" data-target-pct="15" class="target-preset-btn preset-chip px-2 py-2 rounded-md text-xs font-mono cursor-pointer">+15%</button>
+                    </div>
+                  </div>
+                  <p id="target-diff-hint" class="text-[11px] text-slate-500 font-mono">Selisih dari S₀: -</p>
+                </div>
+
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="sub-card rounded-lg p-3">
+                    <span class="text-[11px] text-slate-400">Peluang &ge; Target</span>
+                    <p id="target-prob-above" class="text-base font-semibold font-mono tabular-nums text-emerald-400 mt-1">-</p>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                      <div id="target-bar-above" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                  </div>
+                  <div class="sub-card rounded-lg p-3">
+                    <span class="text-[11px] text-slate-400">Peluang &lt; Target</span>
+                    <p id="target-prob-below" class="text-base font-semibold font-mono tabular-nums text-rose-400 mt-1">-</p>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                      <div id="target-bar-below" class="h-full bg-rose-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: SIMULATION CHART -->
+          <div id="mc-tab-charts" class="mc-tab-panel hidden space-y-4">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <!-- Monte Carlo Path Chart -->
+              <div class="panel chart-card rounded-xl p-4 min-w-0">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                      Jalur Simulasi Monte Carlo (GBM)
+                    </h2>
+                    <p id="chart-subtitle" class="text-[11px] text-slate-500">
+                      Sampel lintasan stokastik &amp; Mean Path
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-reset-zoom="mc" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                    <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="chart-canvas-wrap relative h-[280px] w-full">
+                  <canvas id="mc-chart"></canvas>
+                </div>
+              </div>
+
+              <!-- Percentile Fan Chart -->
+              <div class="panel chart-card rounded-xl p-4 min-w-0">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                      Monte Carlo Fan Chart (P5 – P95)
+                    </h2>
+                    <p class="text-[11px] text-slate-500">
+                      Pita kuantil simulasi per langkah (klik legenda untuk toggle pita)
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-reset-zoom="fan" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                    <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="chart-canvas-wrap relative h-[280px] w-full">
+                  <canvas id="fan-chart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Historical vs Simulated Price Chart -->
+            <div class="panel chart-card rounded-xl p-4 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Historical vs Simulated Price
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    30 candle harga historis aktual tersambung dengan proyeksi Mean Path &amp; rentang P10–P90
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-reset-zoom="histVsSim" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                  <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap relative h-[260px] w-full">
+                <canvas id="hist-vs-sim-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: PROBABILITY DISTRIBUTION -->
+          <div id="mc-tab-distribution" class="mc-tab-panel hidden grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="panel chart-card rounded-xl p-4 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Distribusi Probabilitas Harga Akhir (Histogram)
+                  </h2>
+                  <p id="hist-subtitle" class="text-[11px] text-slate-500">
+                    Histogram frekuensi seluruh iterasi (18 bin)
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-reset-zoom="hist" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                  <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap relative h-[320px] w-full">
+                <canvas id="hist-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="panel chart-card rounded-xl p-4 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Percentile Analysis (P5 – P95 vs S₀)
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    Perbandingan kuantil harga akhir terhadap harga awal S₀
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-reset-zoom="percentile" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                  <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap relative h-[320px] w-full">
+                <canvas id="percentile-bar-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: RISK ANALYSIS -->
+          <div id="mc-tab-risk" class="mc-tab-panel hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5">
+              <div class="panel rounded-xl p-4">
+                <span class="text-[11px] text-slate-400 block">Value at Risk (VaR 95%)</span>
+                <p id="tab-risk-var" class="text-base font-bold font-mono tabular-nums text-rose-400 mt-1.5">-</p>
+                <span id="tab-risk-var-sub" class="text-[11px] text-slate-500 font-mono block mt-1">-</span>
+              </div>
+              <div class="panel rounded-xl p-4">
+                <span class="text-[11px] text-slate-400 block">Conditional VaR (CVaR 95%)</span>
+                <p id="tab-risk-cvar" class="text-base font-bold font-mono tabular-nums text-rose-400 mt-1.5">-</p>
+                <span id="tab-risk-cvar-sub" class="text-[11px] text-slate-500 font-mono block mt-1">-</span>
+              </div>
+              <div class="panel rounded-xl p-4">
+                <span class="text-[11px] text-slate-400 block">Maximum Drawdown</span>
+                <p id="tab-risk-dd" class="text-base font-bold font-mono tabular-nums text-amber-400 mt-1.5">-</p>
+                <span id="tab-risk-dd-sub" class="text-[11px] text-slate-500 font-mono block mt-1">P95 Terburuk: -</span>
+              </div>
+              <div class="panel rounded-xl p-4">
+                <span class="text-[11px] text-slate-400 block">Probability of Loss</span>
+                <p id="tab-risk-loss" class="text-base font-bold font-mono tabular-nums text-rose-300 mt-1.5">-</p>
+                <span class="text-[11px] text-slate-500 font-mono block mt-1">P(S_T &lt; S₀)</span>
+              </div>
+              <div class="panel rounded-xl p-4 sm:col-span-2 xl:col-span-1">
+                <span class="text-[11px] text-slate-400 block">Confidence Interval (90%)</span>
+                <p id="tab-risk-ci" class="text-sm font-bold font-mono tabular-nums text-[#38bdf8] mt-1.5">-</p>
+                <span class="text-[11px] text-slate-500 font-mono block mt-1">Rentang P5 – P95</span>
+              </div>
+            </div>
+
+            <div class="panel chart-card rounded-xl p-4 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Drawdown Chart (Simulasi GBM)
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    Penurunan dari puncak (peak-to-trough) per langkah: Median Drawdown vs 95th Worst-Case Drawdown
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-reset-zoom="drawdown" class="chart-reset-zoom-btn px-2 py-1 rounded-md bg-[#0d1424] border border-[#1e293b] text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer" title="Reset Zoom">Reset</button>
+                  <button type="button" class="chart-fullscreen-btn p-1.5 rounded-md bg-[#0d1424] border border-[#1e293b] text-slate-400 hover:text-white cursor-pointer" title="Layar Penuh Grafik">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 110 2H5v3a1 1 0 11-2 0V4zm10-1a1 1 0 100 2h2v3a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 12a1 1 0 011 1v2h3a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap relative h-[280px] w-full">
+                <canvas id="drawdown-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Out-of-Sample Rolling-Window Backtesting (Consolidated under Risk Analysis) -->
+            <div class="panel rounded-xl p-4 space-y-4">
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Validasi Model Out-of-Sample (Backtesting 1Y vs 3Y vs 5Y)
+                  </h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">
+                    Rolling-window tanpa <em>look-ahead bias</em>: evaluasi akurasi kuantil P5–P95 &amp; VaR 95% breach
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <label for="bt-horizon-input" class="text-slate-400">Horizon:</label>
+                    <input
+                      id="bt-horizon-input"
+                      type="number"
+                      min="5"
+                      max="90"
+                      value="20"
+                      class="input-field w-16 rounded-lg px-2 py-1.5 text-xs font-mono tabular-nums"
+                    />
+                  </div>
+                  <button
+                    id="run-backtest-btn"
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs px-4 py-1.5 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span id="bt-spinner" class="spinner hidden"></span>
+                    <span>Jalankan Backtest 1Y / 3Y / 5Y</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="bt-status-msg" class="text-xs text-slate-400">
+                Klik <strong>Jalankan Backtest 1Y / 3Y / 5Y</strong> untuk mengevaluasi kalibrasi model GBM pada instrumen dan timeframe aktif.
+              </div>
+
+              <div id="bt-results-wrapper" class="hidden space-y-4">
+                <div class="overflow-x-auto rounded-lg border border-[#1e293b]">
+                  <table class="w-full text-left text-xs tabular-nums">
+                    <thead class="bg-[#0a0f1c] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
+                      <tr>
+                        <th class="px-3.5 py-2.5 font-medium">Histori</th>
+                        <th class="px-3.5 py-2.5 font-medium">Rentang Aktual</th>
+                        <th class="px-3.5 py-2.5 font-medium">Windows</th>
+                        <th class="px-3.5 py-2.5 font-medium">Cakupan P5–P95 (90%)</th>
+                        <th class="px-3.5 py-2.5 font-medium">VaR 95% Breach (5%)</th>
+                        <th class="px-3.5 py-2.5 font-medium">MAE</th>
+                        <th class="px-3.5 py-2.5 font-medium">MAPE (%)</th>
+                        <th class="px-3.5 py-2.5 font-medium">RMSE</th>
+                      </tr>
+                    </thead>
+                    <tbody id="bt-table-body" class="divide-y divide-[#1e293b] font-mono text-slate-200"></tbody>
+                  </table>
+                </div>
+
+                <div class="sub-card rounded-lg p-3.5">
+                  <div class="flex items-center justify-between mb-2">
+                    <span id="bt-chart-title" class="text-xs font-medium text-slate-300">
+                      Harga Aktual vs Median Prediksi (P50) &amp; Pita P5–P95
+                    </span>
+                    <span class="text-[11px] text-slate-500">Out-of-sample rolling windows</span>
+                  </div>
+                  <div class="relative h-[220px] w-full">
+                    <canvas id="bt-chart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: DETAILED STATISTICS -->
+          <div id="mc-tab-stats" class="mc-tab-panel hidden grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- GBM Mathematical Parameters -->
+            <div class="panel rounded-xl p-4 space-y-4 min-w-0 xl:col-span-6">
+              <div>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Parameter Matematis Model GBM &amp; Risiko Ekor
+                </h2>
+                <p id="gbm-formula-caption" class="text-[11px] text-slate-500 mt-0.5">
+                  Formulasi diskret konsisten: S<sub>t+1</sub> = S<sub>t</sub> · exp(m + σ · Z) tanpa pengurangan ganda ½σ²
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sub-card rounded-lg p-3">
+                  <span id="param-mean-label" class="text-[11px] text-slate-400">Mean Log Return (m)</span>
+                  <p id="param-mean-return" class="text-base font-semibold font-mono tabular-nums text-white mt-1">-</p>
+                  <span id="param-mean-return-pct" class="text-[11px] text-slate-500 font-mono">-</span>
+                </div>
+                <div class="sub-card rounded-lg p-3">
+                  <span id="param-vol-label" class="text-[11px] text-slate-400">Volatilitas per Candle (σ)</span>
+                  <p id="param-daily-vol" class="text-base font-semibold font-mono tabular-nums text-white mt-1">-</p>
+                  <span id="param-daily-vol-pct" class="text-[11px] text-slate-500 font-mono">-</span>
+                </div>
+                <div class="sub-card rounded-lg p-3">
+                  <span class="text-[11px] text-slate-400">Value at Risk 95% (VaR 95%)</span>
+                  <p id="param-var95" class="text-base font-semibold font-mono tabular-nums text-rose-400 mt-1">-</p>
+                  <span id="param-var95-p5" class="text-[11px] text-slate-500 font-mono">-</span>
+                </div>
+                <div class="sub-card rounded-lg p-3">
+                  <span class="text-[11px] text-slate-400">Expected Shortfall 95% (CVaR)</span>
+                  <p id="param-es95" class="text-base font-semibold font-mono tabular-nums text-rose-400 mt-1">-</p>
+                  <span id="param-es95-mean" class="text-[11px] text-slate-500 font-mono">-</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 sub-card rounded-lg px-3 py-2.5 font-mono">
+                <span id="param-implied-drift">Implied Arithmetic Drift (m + ½σ²): -</span>
+                <span id="param-seed-badge">Seed: Acak</span>
+              </div>
+            </div>
+
+            <!-- Sample Iterations Table -->
+            <div class="panel rounded-xl p-4 flex flex-col min-w-0 xl:col-span-6">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Sampel Iterasi (10 Pertama)
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Transparansi hasil akhir per jalur simulasi</p>
+                </div>
+                <span id="table-total-badge" class="text-[11px] font-mono text-slate-400">10 dari -</span>
+              </div>
+              <div class="overflow-x-auto rounded-lg border border-[#1e293b] flex-1">
+                <table class="w-full text-left text-xs tabular-nums">
+                  <thead class="bg-[#0a0f1c] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
+                    <tr>
+                      <th class="px-3 py-2 font-medium">#</th>
+                      <th class="px-3 py-2 font-medium">S₀</th>
+                      <th class="px-3 py-2 font-medium">S_T</th>
+                      <th class="px-3 py-2 font-medium">Δ (%)</th>
+                      <th class="px-3 py-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sample-iterations-body" class="divide-y divide-[#1e293b] font-mono text-slate-200">
+                    <tr>
+                      <td colspan="5" class="px-3 py-4 text-center text-slate-500 font-sans">Menunggu data simulasi...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 4: AI QUANT ANALYST ==================== -->
+        <section id="page-risk" class="page-view hidden space-y-4">
+          <!-- Active Simulation Context Strip for AI -->
+          <div class="panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-[#38bdf8]/25 bg-gradient-to-r from-[#111827] via-[#0f172a] to-[#0d1424]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="h-8 w-8 rounded-lg bg-[#0ea5e9]/15 border border-[#38bdf8]/40 flex items-center justify-center shrink-0 text-[#38bdf8]">
+                <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-white">Konteks Simulasi Aktif</span>
+                  <span id="ai-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#0a0f1c] border border-[#1e293b] text-slate-400">
+                    Offline Mode
+                  </span>
+                </div>
+                <p id="ai-ctx-symbol" class="text-[11px] font-mono text-slate-400 truncate">BBCA.JK • 1D</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs font-mono tabular-nums">
+              <div>
+                <span class="text-[10px] text-slate-500 block font-sans">Harga S₀</span>
+                <span id="ai-ctx-s0" class="text-slate-100 font-semibold">-</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-500 block font-sans">Median P50</span>
+                <span id="ai-ctx-p50" class="text-emerald-400 font-semibold">-</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-500 block font-sans">Prob. Profit</span>
+                <span id="ai-ctx-prob" class="text-[#38bdf8] font-semibold">-</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-500 block font-sans">VaR 95%</span>
+                <span id="ai-ctx-var" class="text-rose-400 font-semibold">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dedicated AI Quant Analyst Workspace -->
+          <div class="panel rounded-xl p-5 flex flex-col space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold text-white">
+                  Asisten Riset Kuantitatif (AI Quant Analyst)
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Analisis mendalam berbasis data statistik Monte Carlo aktual — distribusi probabilitas, risiko ekor, dan ringkasan presentasi
+                </p>
+              </div>
+              <button
+                id="ai-analyze-btn"
+                type="button"
+                disabled
+                class="inline-flex items-center gap-2 rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs px-4 py-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+                <span>Analisis Otomatis Menyeluruh</span>
+              </button>
+            </div>
+
+            <!-- Quick Prompt Chips -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] text-slate-500 mr-1">Prompt Cepat:</span>
+              <button type="button" data-ai-prompt="Jelaskan risiko, VaR 95%, dan Expected Shortfall 95% aset ini" class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40" disabled>
+                Risiko, VaR &amp; CVaR 95%
+              </button>
+              <button type="button" data-ai-prompt="Apakah peluang profitnya sebanding dengan risikonya?" class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40" disabled>
+                Evaluasi Risk-Reward
+              </button>
+              <button type="button" data-ai-prompt="Jelaskan arti volatilitas tahunan dan rentang kuantil P10–P90 pada hasil simulasi ini" class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40" disabled>
+                Volatilitas &amp; Rentang P10–P90
+              </button>
+              <button type="button" data-ai-prompt="Buatkan poin penjelasan untuk presentasi akademik" class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40" disabled>
+                Poin Presentasi Akademik
+              </button>
+            </div>
+
+            <!-- AI Output Viewport -->
+            <div class="sub-card rounded-xl p-4 sm:p-5 min-h-[320px] max-h-[500px] overflow-y-auto">
+              <div id="ai-loading" class="hidden flex items-center gap-2.5 text-xs text-[#38bdf8] mb-3">
+                <span class="spinner"></span>
+                <span>AI Quant Analyst sedang menyusun interpretasi kuantitatif...</span>
+              </div>
+              <div id="ai-output" class="text-xs sm:text-sm leading-relaxed text-slate-300 space-y-2.5">
+                <div class="text-slate-400 space-y-1.5">
+                  <p class="text-slate-200 font-medium">Siap membantu menganalisis hasil simulasi Monte Carlo Anda.</p>
+                  <p class="text-xs text-slate-400">
+                    Klik <strong>Analisis Otomatis Menyeluruh</strong>, pilih salah satu prompt cepat di atas, atau ajukan pertanyaan spesifik mengenai saham/instrumen yang sedang aktif.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Question Form -->
+            <form id="ai-question-form" class="flex gap-2.5">
               <input
-                id="target-price-input"
-                type="number"
-                step="any"
-                placeholder="Masukkan target harga..."
-                class="w-full rounded-lg bg-[#0f172a] border border-[#334155] px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#38bdf8] transition"
+                id="ai-question-input"
+                type="text"
+                placeholder="Tanyakan apa saja tentang hasil simulasi ini (mis. skenario terburuk, peluang target harga, asumsi GBM)..."
+                class="input-field flex-1 rounded-lg px-3.5 py-2.5 text-xs sm:text-sm"
               />
+              <button
+                id="ai-send-btn"
+                type="submit"
+                disabled
+                class="rounded-lg bg-[#0ea5e9] hover:bg-[#38bdf8] text-[#0a0f1c] font-semibold text-xs sm:text-sm px-5 py-2.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Kirim
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 5: RIWAYAT SIMULASI ==================== -->
+        <section id="page-history" class="page-view hidden space-y-4">
+          <div class="panel rounded-xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Riwayat Simulasi Monte Carlo</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Setiap simulasi yang selesai otomatis tersimpan di perangkat Anda (maks. 30 riwayat terakhir).
+                </p>
+              </div>
+              <button
+                id="clear-history-btn"
+                type="button"
+                class="rounded-lg bg-[#0d1424] hover:bg-rose-500/15 border border-[#1e293b] hover:border-rose-500/40 text-slate-300 hover:text-rose-300 text-xs font-medium px-3.5 py-2 transition cursor-pointer"
+              >
+                Hapus Semua Riwayat
+              </button>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-target-pct="-5" class="target-preset-btn preset-chip px-2.5 py-2 rounded-lg text-xs font-mono cursor-pointer">-5%</button>
-              <button type="button" data-target-pct="5" class="target-preset-btn preset-chip px-2.5 py-2 rounded-lg text-xs font-mono cursor-pointer">+5%</button>
-              <button type="button" data-target-pct="10" class="target-preset-btn preset-chip px-2.5 py-2 rounded-lg text-xs font-mono cursor-pointer">+10%</button>
-              <button type="button" data-target-pct="15" class="target-preset-btn preset-chip px-2.5 py-2 rounded-lg text-xs font-mono cursor-pointer">+15%</button>
+
+            <div class="overflow-x-auto rounded-lg border border-[#1e293b]">
+              <table class="w-full text-left text-xs tabular-nums">
+                <thead class="bg-[#0a0f1c] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
+                  <tr>
+                    <th class="px-3.5 py-2.5 font-medium">Waktu</th>
+                    <th class="px-3.5 py-2.5 font-medium">Instrumen</th>
+                    <th class="px-3.5 py-2.5 font-medium">TF / Histori</th>
+                    <th class="px-3.5 py-2.5 font-medium">Horizon / Iterasi</th>
+                    <th class="px-3.5 py-2.5 font-medium">S₀</th>
+                    <th class="px-3.5 py-2.5 font-medium">Median (P50)</th>
+                    <th class="px-3.5 py-2.5 font-medium">Prob. Profit</th>
+                    <th class="px-3.5 py-2.5 font-medium">VaR 95%</th>
+                    <th class="px-3.5 py-2.5 font-medium text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-[#1e293b] font-mono text-slate-200">
+                  <tr>
+                    <td colspan="9" class="px-4 py-6 text-center text-slate-500 font-sans">
+                      Belum ada riwayat simulasi tersimpan.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
-          <p id="target-diff-hint" class="text-xs text-slate-400 font-mono">
-            Selisih dari S₀: -
-          </p>
-        </div>
+        </section>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-lg bg-[#0f172a] border border-[#334155] p-3.5">
-            <span class="text-xs text-slate-400">Peluang &ge; Target Harga</span>
-            <p id="target-prob-above" class="text-lg font-bold font-mono text-[#4ade80] mt-1">-</p>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-              <div id="target-bar-above" class="h-full bg-[#4ade80] transition-all duration-200" style="width: 0%"></div>
-            </div>
-          </div>
+      </main>
 
-          <div class="rounded-lg bg-[#0f172a] border border-[#334155] p-3.5">
-            <span class="text-xs text-slate-400">Peluang &lt; Target Harga</span>
-            <p id="target-prob-below" class="text-lg font-bold font-mono text-[#f43f5e] mt-1">-</p>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-              <div id="target-bar-below" class="h-full bg-[#f43f5e] transition-all duration-200" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Panel Transparansi Parameter Matematis & Risiko -->
-      <div class="glass-panel rounded-xl p-4 flex flex-col justify-between space-y-3 min-w-0">
-        <div>
-          <h2 class="text-sm font-semibold text-white">
-            Parameter Model GBM &amp; Risiko Ekor
-          </h2>
-          <p id="gbm-formula-caption" class="text-xs text-slate-400 mt-0.5">
-            Formulasi diskret konsisten: S<sub>t+1</sub> = S<sub>t</sub> · exp(m + σ · Z), tanpa pengurangan ganda ½σ²
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-lg bg-[#0f172a] border border-[#334155] p-3">
-            <span id="param-mean-label" class="text-xs text-slate-400">Mean Log Return (m)</span>
-            <p id="param-mean-return" class="text-base font-bold font-mono text-[#38bdf8] mt-1">-</p>
-            <span id="param-mean-return-pct" class="text-[11px] text-slate-400">Rata-rata log return per candle</span>
-          </div>
-
-          <div class="rounded-lg bg-[#0f172a] border border-[#334155] p-3">
-            <span id="param-vol-label" class="text-xs text-slate-400">Volatilitas per Candle (σ)</span>
-            <p id="param-daily-vol" class="text-base font-bold font-mono text-[#c084fc] mt-1">-</p>
-            <span id="param-daily-vol-pct" class="text-[11px] text-slate-400">Standar deviasi sampel log return</span>
-          </div>
-
-          <div class="rounded-lg bg-[#0f172a] border border-[#f43f5e]/40 p-3">
-            <span class="text-xs text-slate-400">Value at Risk 95% (VaR 95%)</span>
-            <p id="param-var95" class="text-base font-bold font-mono text-[#f43f5e] mt-1">-</p>
-            <span id="param-var95-p5" class="text-[11px] text-slate-400">Batas bawah 95% (P5)</span>
-          </div>
-
-          <div class="rounded-lg bg-[#0f172a] border border-rose-500/60 p-3">
-            <span class="text-xs text-slate-400">Expected Shortfall 95% (CVaR)</span>
-            <p id="param-es95" class="text-base font-bold font-mono text-rose-400 mt-1">-</p>
-            <span id="param-es95-mean" class="text-[11px] text-slate-400">Rata-rata 5% skenario terburuk</span>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 bg-[#0f172a]/70 border border-[#334155]/70 rounded-lg px-3 py-2 font-mono">
-          <span id="param-implied-drift">Implied Arithmetic Drift (m + ½σ²): -</span>
-          <span id="param-seed-badge">Seed: Acak</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Backtesting & Validasi Model (Out-of-Sample Rolling-Window) -->
-    <section class="glass-panel rounded-xl p-4 space-y-4 border-t-2 border-t-[#38bdf8]">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h2 class="text-sm sm:text-base font-semibold text-white">
-            Backtesting &amp; Validasi Model Out-of-Sample (1Y vs 3Y vs 5Y)
-          </h2>
-          <p class="text-xs text-slate-400">
-            Evaluasi rolling-window tanpa <em>look-ahead bias</em>: membandingkan median simulasi (P50) &amp; rentang P5–P95 terhadap harga aktual
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 text-xs">
-            <label for="bt-horizon-input" class="text-slate-400">Horizon:</label>
-            <input
-              id="bt-horizon-input"
-              type="number"
-              min="5"
-              max="90"
-              value="20"
-              class="w-16 rounded-lg bg-[#0f172a] border border-[#334155] px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38bdf8]"
-            />
-          </div>
-          <button
-            id="run-backtest-btn"
-            type="button"
-            class="inline-flex items-center gap-2 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-[#38bdf8]/70 hover:border-[#38bdf8] text-[#38bdf8] font-semibold text-xs px-3.5 py-2 transition cursor-pointer disabled:opacity-40"
-          >
-            <span id="bt-spinner" class="spinner hidden"></span>
-            <span>Jalankan Backtest 1Y / 3Y / 5Y</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="bt-status-msg" class="text-xs text-slate-400">
-        Klik <strong>Jalankan Backtest 1Y / 3Y / 5Y</strong> untuk menguji akurasi model GBM pada ticker &amp; timeframe yang sedang dipilih.
-      </div>
-
-      <div id="bt-results-wrapper" class="hidden space-y-4">
-        <div class="overflow-x-auto rounded-lg border border-[#334155]">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-[#0f172a] text-slate-400 uppercase text-[11px] tracking-wider">
-              <tr>
-                <th class="px-3.5 py-2.5">Periode Histori</th>
-                <th class="px-3.5 py-2.5">Rentang Aktual</th>
-                <th class="px-3.5 py-2.5">Windows</th>
-                <th class="px-3.5 py-2.5">Cakupan P5–P95 (Ideal 90%)</th>
-                <th class="px-3.5 py-2.5">Pelanggaran VaR 95% (Ideal 5%)</th>
-                <th class="px-3.5 py-2.5">MAE</th>
-                <th class="px-3.5 py-2.5">MAPE (%)</th>
-                <th class="px-3.5 py-2.5">RMSE</th>
-              </tr>
-            </thead>
-            <tbody id="bt-table-body" class="divide-y divide-[#334155]/70 font-mono text-slate-200"></tbody>
-          </table>
-        </div>
-
-        <div class="rounded-lg bg-[#0f172a] border border-[#334155] p-3">
-          <div class="flex items-center justify-between mb-2">
-            <span id="bt-chart-title" class="text-xs font-semibold text-slate-300">
-              Perbandingan Harga Aktual vs Median Prediksi (P50) &amp; Rentang P5–P95
-            </span>
-            <span class="text-[11px] text-slate-400">Out-of-sample rolling windows</span>
-          </div>
-          <div class="relative h-[220px] w-full">
-            <canvas id="bt-chart"></canvas>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tabel Sampel Iterasi (10 Sampel Pertama) -->
-    <section class="glass-panel rounded-xl p-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white">
-            Tabel Sampel Iterasi Simulasi (10 Iterasi Pertama)
-          </h2>
-          <p class="text-xs text-slate-400">
-            Cuplikan hasil proyeksi harga akhir per iterasi sebagai bukti transparansi perhitungan Monte Carlo
-          </p>
-        </div>
-        <span id="table-total-badge" class="text-xs font-mono text-slate-400">
-          Menampilkan 10 dari - iterasi
-        </span>
-      </div>
-
-      <div class="overflow-x-auto rounded-lg border border-[#334155]">
-        <table class="w-full text-left text-xs sm:text-sm">
-          <thead class="bg-[#0f172a] text-slate-400 uppercase text-[11px] tracking-wider">
-            <tr>
-              <th class="px-4 py-2.5 font-semibold">No Iterasi</th>
-              <th class="px-4 py-2.5 font-semibold">Harga Awal (S₀)</th>
-              <th class="px-4 py-2.5 font-semibold">Harga Akhir (S_T)</th>
-              <th class="px-4 py-2.5 font-semibold">Perubahan (%)</th>
-              <th class="px-4 py-2.5 font-semibold">Status</th>
-            </tr>
-          </thead>
-          <tbody id="sample-iterations-body" class="divide-y divide-[#334155]/70 font-mono text-slate-200">
-            <tr>
-              <td colspan="5" class="px-4 py-4 text-center text-slate-400 font-sans">
-                Menunggu data simulasi...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- AI Quant Analyst Panel -->
-    <section class="glass-panel rounded-xl p-4 sm:p-5 border-t-2 border-t-[#a855f7] space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="h-9 w-9 rounded-lg bg-[#a855f7]/15 border border-[#a855f7]/40 flex items-center justify-center text-[#a855f7] font-bold text-sm">
-            AI
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-sm sm:text-base font-semibold text-white">
-                AI Quant Analyst
-              </h2>
-              <span id="ai-mode-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 border border-[#334155] text-slate-300">
-                Offline Mode
-              </span>
-            </div>
-            <p class="text-xs text-slate-400">
-              Analisis kuantitatif &amp; tanya-jawab interaktif berbasis Gemini AI (dengan fallback cerdas offline)
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Primary Analyze Action + Quick Prompts -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          id="ai-analyze-btn"
-          type="button"
-          disabled
-          class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#38bdf8] to-[#a855f7] hover:opacity-90 text-slate-950 font-semibold text-xs sm:text-sm px-4 py-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <span>Analisis Hasil Simulasi dengan AI</span>
-        </button>
-
-        <span class="text-xs text-slate-500 hidden sm:inline">|</span>
-
-        <button
-          type="button"
-          data-ai-prompt="Jelaskan risiko, VaR 95%, dan Expected Shortfall 95% aset ini"
-          class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40"
-          disabled
-        >
-          Jelaskan risiko, VaR &amp; ES 95%
-        </button>
-        <button
-          type="button"
-          data-ai-prompt="Apakah peluang profitnya sebanding dengan risikonya?"
-          class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40"
-          disabled
-        >
-          Apakah peluang profitnya sebanding dengan risikonya?
-        </button>
-        <button
-          type="button"
-          data-ai-prompt="Buatkan poin penjelasan untuk presentasi akademik"
-          class="ai-quick-prompt preset-chip px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40"
-          disabled
-        >
-          Buatkan poin penjelasan untuk presentasi
-        </button>
-      </div>
-
-      <!-- Free-Text Q&A Form -->
-      <form id="ai-question-form" class="flex flex-col sm:flex-row gap-2">
-        <input
-          id="ai-question-input"
-          type="text"
-          placeholder="Tanyakan apa saja tentang hasil simulasi ini..."
-          class="flex-1 rounded-lg bg-[#0f172a] border border-[#334155] px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#a855f7] transition"
-        />
-        <button
-          id="ai-send-btn"
-          type="submit"
-          disabled
-          class="rounded-lg bg-[#a855f7] hover:bg-purple-400 text-slate-950 font-semibold text-sm px-5 py-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Kirim
-        </button>
-      </form>
-
-      <!-- AI Output Area -->
-      <div class="rounded-xl bg-[#0f172a] border border-[#334155] p-4 min-h-[140px]">
-        <div id="ai-loading" class="hidden flex items-center gap-2.5 text-xs text-[#a855f7] mb-2">
-          <span class="spinner" style="border-color: rgba(168, 85, 247, 0.25); border-top-color: #a855f7;"></span>
-          <span>AI Quant Analyst sedang menganalisis data simulasi...</span>
-        </div>
-        <div id="ai-output" class="text-sm leading-relaxed text-slate-300 space-y-2">
-          <p class="text-slate-400 text-xs">
-            Jalankan simulasi terlebih dahulu, lalu klik <strong>Analisis Hasil Simulasi dengan AI</strong>, pilih pertanyaan cepat, atau ketik pertanyaan Anda sendiri.
-          </p>
-        </div>
-      </div>
-    </section>
+      <!-- Compact Footer -->
+      <footer class="px-4 sm:px-6 py-3 border-t border-[#1e293b] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span>Quantara — Quantitative Stock Monte Carlo Analytics</span>
+        <span>Simulasi Monte Carlo (GBM) bersifat probabilistik &amp; edukatif, bukan saran investasi.</span>
+      </footer>
+    </div>
   </div>
 
   <script src="app.js"></script>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — Quantara</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090b0f;
+      color: #e5e7eb;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      background: #11141b;
+      border: 1px solid #1f2430;
+      border-radius: 10px;
+      padding: 28px;
+      text-align: center;
+    }
+    h1 { font-size: 18px; margin: 12px 0 8px; color: #ffffff; }
+    p { font-size: 13px; color: #9ca3af; line-height: 1.6; margin: 0 0 20px; }
+    button {
+      background: #f3f4f6;
+      color: #090b0f;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" style="margin: 0 auto;">
+      <rect width="24" height="24" rx="5" fill="#090b0f" stroke="#2c3344" stroke-width="1.2"/>
+      <path d="M5 16L9.5 11L13.5 14L19 7.5" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="19" cy="7.5" r="1.8" fill="#60a5fa"/>
+    </svg>
+    <h1>Koneksi Internet Terputus</h1>
+    <p>
+      Quantara membutuhkan koneksi ke server API untuk menarik data pasar aktual dan menjalankan simulasi Monte Carlo. Periksa koneksi Anda lalu coba muat ulang.
+    </p>
+    <button type="button" onclick="window.location.reload()">Coba Muat Ulang</button>
+  </div>
+</body>
+</html>

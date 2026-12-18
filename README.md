@@ -111,3 +111,22 @@ Dari folder `monte-carlo-saham\backend` di PowerShell:
 ```powershell
 python -m unittest test_simulator.py -v
 ```
+
+---
+
+## Arsitektur Multiplatform (Satu Basis Kode Utama)
+
+Seluruh platform berbagi **1 basis kode UI (`frontend/`)** dan **1 backend API (`backend/`)** tanpa duplikasi:
+
+| Platform | Teknologi | Output / Artefak | Perintah Build (PowerShell) |
+| :--- | :--- | :--- | :--- |
+| **Web & PWA** | HTML5 + Manifest + Service Worker | Installable PWA (`Chrome/Edge/Safari/Firefox`) | `npm run build:web` |
+| **Windows** | Electron + `electron-builder` | Portable `.exe` & Installer NSIS `.exe` (`dist/`) | `npm run build:win` |
+| **Linux** | Electron + `electron-builder` | `.AppImage` & `.deb` (via Linux / GitHub Actions) | `npm run build:linux` |
+| **macOS** | Electron + `electron-builder` | `.dmg` (via macOS / GitHub Actions) | `npm run build:mac` |
+| **Android** | Capacitor (`android/`) | `.apk` & `.aab` (Gradle / Android Studio) | `npm run build:android:apk` / `npm run build:android:aab` |
+| **iOS** | Capacitor (`ios/`) | Proyek Xcode siap build `.ipa` | `npm run ios:prepare` lalu `npm run cap:ios:open` (di macOS) |
+
+### Otomatisasi Cloud Build (GitHub Actions)
+Workflow [.github/workflows/multiplatform-build.yml](.github/workflows/multiplatform-build.yml) telah disiapkan untuk membangun artefak Windows (`.exe`), Linux (`.AppImage`/`.deb`), macOS (`.dmg`), dan Android (`.apk`/`.aab`) secara otomatis di cloud GitHub.
+

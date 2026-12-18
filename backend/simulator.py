@@ -35,12 +35,15 @@ TIMEFRAME_LABELS: dict[str, dict[str, str]] = {
     "1M": {"unit": "Bulan", "prefix": "B+", "per_candle": "per Bulan"},
 }
 
-PERIOD_DAYS_MAP: dict[str, int] = {
+PERIOD_DAYS_MAP: dict[str, int | None] = {
     "6mo": 182,
     "1y": 365,
     "2y": 730,
     "3y": 365 * 3,
     "5y": 365 * 5,
+    "10y": 365 * 10,
+    "max": None,
+    "custom": None,
 }
 
 # Yahoo Finance hard limit for 1h intraday data is 730 days
@@ -184,8 +187,13 @@ def get_annualization_factor(timeframe: str, yf_ticker: str) -> tuple[float, str
     return 252.0, "252 periode/tahun"
 
 
-def validate_timeframe_and_period(timeframe: str, period: str) -> tuple[str, str, int]:
-    """Validate timeframe & historical period combination without silent substitution."""
+def validate_timeframe_and_period(
+    timeframe: str,
+    period: str,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> tuple[str, str, int | None]:
+    """Validate timeframe & historical period (including 10y, max, and custom dates) without silent substitution."""
     tf = (timeframe or "1D").strip().upper()
     per = (period or "1y").strip().lower()
 
@@ -196,15 +204,39 @@ def validate_timeframe_and_period(timeframe: str, period: str) -> tuple[str, str
 
     if per not in PERIOD_DAYS_MAP:
         raise DataAvailabilityError(
-            f"Periode historis '{period}' tidak didukung. Pilih salah satu: 1y, 3y, 5y."
+            f"Periode historis '{period}' tidak didukung. Pilih salah satu: 6mo, 1y, 2y, 3y, 5y, 10y, max, custom."
         )
 
+    if per == "custom":
+        if not start_date or not end_date:
+            raise DataAvailabilityError(
+                "Mode periode 'custom' memerlukan tanggal mulai (start_date) dan tanggal akhir (end_date) format YYYY-MM-DD."
+            )
+        try:
+            s_dt = datetime.strptime(start_date.strip(), "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            e_dt = datetime.strptime(end_date.strip(), "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError as exc:
+            raise DataAvailabilityError(
+                "Format tanggal custom tidak valid. Gunakan format YYYY-MM-DD (contoh: 2022-01-01)."
+            ) from exc
+        if s_dt >= e_dt:
+            raise DataAvailabilityError("Tanggal mulai (Start) harus lebih awal dari tanggal akhir (End).")
+        span_days = int((e_dt - s_dt).days)
+        now_utc = datetime.now(timezone.utc)
+        days_from_now = int((now_utc - s_dt).days)
+        if tf == "1H" and days_from_now > YF_INTRADAY_1H_MAX_DAYS:
+            raise DataAvailabilityError(
+                f"Tanggal mulai '{start_date}' melewati batas 730 hari untuk data intraday 1H Yahoo Finance. "
+                "Gunakan tanggal dalam 730 hari terakhir untuk 1H, atau ganti timeframe ke 1D/1W/1M."
+            )
+        return tf, per, span_days
+
     lookback_days = PERIOD_DAYS_MAP[per]
-    if tf == "1H" and lookback_days > YF_INTRADAY_1H_MAX_DAYS:
+    if tf == "1H" and (lookback_days is None or lookback_days > YF_INTRADAY_1H_MAX_DAYS):
         raise DataAvailabilityError(
             f"Data intraday 1H untuk periode '{per.upper()}' tidak tersedia di Yahoo Finance "
             "(batas maksimal penyedia untuk interval 1h adalah 730 hari / ~2 tahun). "
-            "Pilih periode 1Y untuk timeframe 1H, atau gunakan timeframe 1D/1W/1M untuk periode 3Y/5Y."
+            "Pilih periode 6MO/1Y/2Y untuk timeframe 1H, atau gunakan timeframe 1D/1W/1M untuk periode 3Y/5Y/10Y/MAX."
         )
 
     return tf, per, lookback_days
@@ -214,31 +246,50 @@ def fetch_historical_data(
     ticker: str,
     period: str = "1y",
     timeframe: str = "1D",
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> tuple[np.ndarray, list[str], str, dict[str, Any]]:
     """Fetch adjusted historical closing prices and metadata using yfinance.
 
     Returns (close_prices, timestamps_iso, yf_ticker, data_metadata).
     """
-    tf, per, lookback_days = validate_timeframe_and_period(timeframe, period)
+    tf, per, lookback_days = validate_timeframe_and_period(
+        timeframe, period, start_date=start_date, end_date=end_date
+    )
     yf_interval = TIMEFRAME_TO_YF_INTERVAL[tf]
     yf_ticker = normalize_yfinance_ticker(ticker)
     if not yf_ticker:
         raise InsufficientDataError("Kode saham / pair tidak boleh kosong.")
 
     now_utc = datetime.now(timezone.utc)
-    start_dt = now_utc - timedelta(days=lookback_days)
-    # Use explicit start/end dates so 1y, 3y, 5y are consistent across intervals
-    start_str = start_dt.strftime("%Y-%m-%d")
-    end_str = (now_utc + timedelta(days=1)).strftime("%Y-%m-%d")
 
     try:
         stock = yf.Ticker(yf_ticker)
-        hist = stock.history(
-            start=start_str,
-            end=end_str,
-            interval=yf_interval,
-            auto_adjust=True,
-        )
+        if per == "max":
+            hist = stock.history(
+                period="max",
+                interval=yf_interval,
+                auto_adjust=True,
+            )
+        elif per == "custom":
+            e_dt = datetime.strptime(end_date.strip(), "%Y-%m-%d")
+            end_exclusive = (e_dt + timedelta(days=1)).strftime("%Y-%m-%d")
+            hist = stock.history(
+                start=start_date.strip(),
+                end=end_exclusive,
+                interval=yf_interval,
+                auto_adjust=True,
+            )
+        else:
+            start_dt = now_utc - timedelta(days=int(lookback_days or 365))
+            start_str = start_dt.strftime("%Y-%m-%d")
+            end_str = (now_utc + timedelta(days=1)).strftime("%Y-%m-%d")
+            hist = stock.history(
+                start=start_str,
+                end=end_str,
+                interval=yf_interval,
+                auto_adjust=True,
+            )
     except Exception as exc:
         raise InsufficientDataError(
             f"Gagal mengambil data historis untuk '{ticker}' (Yahoo: '{yf_ticker}', "
@@ -276,7 +327,7 @@ def fetch_historical_data(
         first_ts = pd.Timestamp(close_series.index[0])
         last_ts = pd.Timestamp(close_series.index[-1])
         actual_span_days = max(0, int((last_ts - first_ts).days))
-        if actual_span_days < int(lookback_days * 0.75):
+        if lookback_days is not None and actual_span_days < int(lookback_days * 0.75):
             warnings.append(
                 f"Rentang historis aktual ({actual_span_days} hari) lebih pendek dari periode diminta "
                 f"({lookback_days} hari) karena keterbatasan riwayat data di Yahoo Finance."
@@ -632,6 +683,19 @@ def run_monte_carlo_gbm(
 
     mean_path = np.mean(paths, axis=0)
 
+    # Simulated Maximum Drawdown statistics across all paths (strictly from GBM paths)
+    running_peaks = np.maximum.accumulate(paths, axis=1)
+    drawdowns_pct = ((paths - running_peaks) / running_peaks) * 100.0  # <= 0
+    path_max_dd = np.min(drawdowns_pct, axis=1)  # most negative drawdown per path
+    median_max_drawdown_pct = float(abs(np.percentile(path_max_dd, 50)))
+    p95_max_drawdown_pct = float(abs(np.percentile(path_max_dd, 5)))
+    drawdown_median_path = np.round(np.percentile(drawdowns_pct, 50, axis=0), 2).tolist()
+    drawdown_p95_path = np.round(np.percentile(drawdowns_pct, 5, axis=0), 2).tolist()
+
+    # Recent actual historical closes (up to 30 candles) for Historical vs Simulated chart
+    hist_tail_count = min(30, len(prices))
+    historical_tail = np.round(prices[-hist_tail_count:], round_digits).tolist()
+
     sample_count = min(max_sample_paths, simulations)
     if sample_count < simulations:
         sample_indices = rng.choice(simulations, size=sample_count, replace=False)
@@ -701,6 +765,13 @@ def run_monte_carlo_gbm(
         "sample_paths": np.round(sampled_paths, round_digits).tolist(),
         "final_prices": np.round(final_prices, round_digits).tolist(),
         "histogram": histogram,
+        "historical_tail": historical_tail,
+        "max_drawdown": {
+            "median_pct": round(median_max_drawdown_pct, 2),
+            "p95_worst_pct": round(p95_max_drawdown_pct, 2),
+            "median_path_pct": drawdown_median_path,
+            "p95_path_pct": drawdown_p95_path,
+        },
         "data_metadata": meta_copy,
     }
 

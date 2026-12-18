@@ -50,7 +50,9 @@ Aturan jawaban:
 
 class SimulateRequest(BaseModel):
     ticker: str = Field(default="BBCA.JK", min_length=1, max_length=32)
-    period: Literal["6mo", "1y", "2y", "3y", "5y"] = Field(default="1y")
+    period: Literal["6mo", "1y", "2y", "3y", "5y", "10y", "max", "custom"] = Field(default="1y")
+    start_date: str | None = Field(default=None)
+    end_date: str | None = Field(default=None)
     timeframe: Literal["1H", "1D", "1W", "1M"] = Field(default="1D")
     days: int = Field(default=30, ge=5, le=365)
     simulations: int = Field(default=1000, ge=100, le=10000)
@@ -224,6 +226,8 @@ async def simulate_ticker(payload: SimulateRequest) -> dict:
             ticker=ticker,
             period=payload.period,
             timeframe=payload.timeframe,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
         )
         return run_monte_carlo_gbm(
             close_prices=closes,

@@ -1,0 +1,83 @@
+{
+  "name": "quantara-terminal",
+  "version": "2.0.0",
+  "description": "Quantara — Multiplatform Stochastic Market & Quantitative Risk Terminal (Monte Carlo GBM)",
+  "main": "desktop/main.js",
+  "author": "Quantara Team",
+  "license": "MIT",
+  "scripts": {
+    "icons:generate": "python scripts/generate_icons.py",
+    "dev:backend": "python -m uvicorn main:app --host 127.0.0.1 --port 8080 --reload --app-dir backend",
+    "dev:web": "python -m uvicorn main:app --host 127.0.0.1 --port 8080 --reload --app-dir backend",
+    "dev:desktop": "electron .",
+    "build:web": "node --check frontend/app.js && python scripts/generate_icons.py",
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build:mac": "electron-builder --mac",
+    "cap:sync": "npx cap sync",
+    "cap:android:open": "npx cap open android",
+    "cap:ios:open": "npx cap open ios",
+    "build:android:apk": "npx cap sync android && cd android && gradlew assembleDebug",
+    "build:android:aab": "npx cap sync android && cd android && gradlew bundleRelease",
+    "ios:prepare": "npx cap sync ios",
+    "test:backend": "python -m unittest discover -s backend -p \"test_*.py\" -v"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.quantara.terminal",
+    "productName": "Quantara",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop/assets"
+    },
+    "files": [
+      "desktop/**/*",
+      "frontend/**/*",
+      "package.json",
+      "!dist",
+      "!android",
+      "!ios",
+      "!backend/.env"
+    ],
+    "win": {
+      "icon": "desktop/assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "icon": "desktop/assets/icon.png",
+      "category": "Finance",
+      "target": ["AppImage", "deb"]
+    },
+    "mac": {
+      "icon": "desktop/assets/icon.png",
+      "category": "public.app-category.finance",
+      "target": ["dmg"]
+    }
+  }
+}

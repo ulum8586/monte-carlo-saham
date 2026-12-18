@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+yfinance
+numpy
+pandas
+python-multipart
+google-genai
+python-dotenv
